@@ -17,4 +17,9 @@ jobs:
       - run: uv sync --extra cpu
       - run: uv run pytest -q
       - run: uv build
+      - name: installed wheel exposes the vocabulary files
+        run: |
+          WHEEL="$(readlink -f dist/*.whl)"
+          cd "$(mktemp -d)"
+          uv run --isolated --no-project --with "$WHEEL" python -c "import honkoku_ocr; from honkoku_ocr import models; assert 'site-packages' in honkoku_ocr.__file__, honkoku_ocr.__file__; assert len(models.vocab('v19')) == 7710"
       - run: uv publish
