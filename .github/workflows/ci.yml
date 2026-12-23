@@ -14,3 +14,4 @@ jobs:
       - run: uv sync --extra cpu
       - run: uv run mypy
       - run: uv run pytest -q
+      - run: uv build

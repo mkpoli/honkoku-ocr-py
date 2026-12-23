@@ -4,13 +4,12 @@ on:
   push:
     tags: ["v*"]
 
+permissions:
+  contents: read
+
 jobs:
-  pypi:
+  build:
     runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      id-token: write
-      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -22,4 +21,23 @@ jobs:
           WHEEL="$(readlink -f dist/*.whl)"
           cd "$(mktemp -d)"
           uv run --isolated --no-project --with "$WHEEL" python -c "import honkoku_ocr; from honkoku_ocr import models; assert 'site-packages' in honkoku_ocr.__file__, honkoku_ocr.__file__; assert len(models.vocab('v19')) == 7710"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # Only this job can publish, and it runs none of the project's code.
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: astral-sh/setup-uv@v5
       - run: uv publish
